@@ -377,7 +377,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let path = settings_at(tmp.path());
 
-        associate(&path).unwrap();
+        let _ = associate(&path).unwrap();
 
         assert_eq!(
             read(&path)[ASSOCIATIONS][PATTERN],
@@ -391,7 +391,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let path = settings_at(tmp.path());
 
-        associate(&path).unwrap();
+        let _ = associate(&path).unwrap();
 
         let text = std::fs::read_to_string(&path).unwrap();
 
@@ -410,7 +410,7 @@ mod tests {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, r#"{ "editor.tabSize": 4, "files.eol": "\n" }"#).unwrap();
 
-        associate(&path).unwrap();
+        let _ = associate(&path).unwrap();
 
         let s = read(&path);
 
@@ -431,7 +431,7 @@ mod tests {
         )
         .unwrap();
 
-        associate(&path).unwrap();
+        let _ = associate(&path).unwrap();
 
         let s = read(&path);
 
@@ -454,7 +454,7 @@ mod tests {
         )
         .unwrap();
 
-        associate(&path).unwrap();
+        let _ = associate(&path).unwrap();
 
         assert_eq!(read(&path)["editor.tabSize"], 2);
     }
@@ -465,11 +465,11 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let path = settings_at(tmp.path());
 
-        associate(&path).unwrap();
+        let _ = associate(&path).unwrap();
 
         let before = std::fs::read_to_string(&path).unwrap();
 
-        associate(&path).unwrap();
+        let _ = associate(&path).unwrap();
 
         assert_eq!(before, std::fs::read_to_string(&path).unwrap());
     }
@@ -480,14 +480,14 @@ mod tests {
         let path = tmp.path().join("larvae.toml");
 
         std::fs::write(&path, "[process]\ninput = \"src\"\n").unwrap();
-        directive_in(&path).unwrap();
+        let _ = directive_in(&path).unwrap();
 
         let content = std::fs::read_to_string(&path).unwrap();
 
         assert!(content.starts_with(&directive()));
         assert!(content.contains("[process]"));
 
-        directive_in(&path).unwrap();
+        let _ = directive_in(&path).unwrap();
 
         assert_eq!(content, std::fs::read_to_string(&path).unwrap());
     }
@@ -498,7 +498,7 @@ mod tests {
         let path = tmp.path().join("larvae.toml");
 
         std::fs::write(&path, "#:schema https://old.example/x.json\n[process]\n").unwrap();
-        directive_in(&path).unwrap();
+        let _ = directive_in(&path).unwrap();
 
         let content = std::fs::read_to_string(&path).unwrap();
 
