@@ -234,7 +234,7 @@ pub fn walk_stmt(s: &Stmt, v: &mut impl Visit) {
 
         Stmt::Class(n) => {
             for member in &n.members {
-                if let crate::syntax::ast::ClassMember::Method(f) = member {
+                if let crate::syntax::ast::ClassMember::Method { function: f, .. } = member {
                     walk_block(&f.body.block, v);
                 }
             }

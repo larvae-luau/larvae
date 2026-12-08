@@ -113,7 +113,7 @@ fn nested_blocks(stmt: &Stmt) -> Vec<&Block> {
             .members
             .iter()
             .filter_map(|m| match m {
-                crate::ast::ClassMember::Method(f) => Some(&f.body.block),
+                crate::ast::ClassMember::Method { function: f, .. } => Some(&f.body.block),
 
                 crate::ast::ClassMember::Field { .. } => None,
             })

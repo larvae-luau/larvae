@@ -389,6 +389,29 @@ fn a_class_rejects_what_the_rfc_rejects() {
     rejects("class Point\n\tfunction __index(self)\n\tend\nend\n");
     rejects("class Point\n\tfunction a.b(self)\n\tend\nend\n");
     rejects("class Point\n\tpublic x: number\n");
+    rejects("class Point\n\tprivate x: number\nend\n");
+    rejects("class Point\n\tprivate __x: number\nend\n");
+    rejects("class Point\n\tprivate function compute(self)\n\tend\nend\n");
+    rejects("open local class Point\nend\n");
+}
+
+/// The mega-RFC forms: `local class`, access on members, and `local open class`.
+#[test]
+fn class_mega_rfc_forms_parse() {
+    round_trip("local class Tree\nend\n");
+    round_trip("local open class Base\nend\n");
+    round_trip("export local class Point\nend\n");
+    round_trip(
+        "class Point\n\tprivate _x: number\n\tpublic function getX(self)\n\t\treturn self._x\n\tend\n\tprivate function _reset(self)\n\tend\nend\n",
+    );
+    round_trip("function make()\n\tlocal class Inner\n\tend\n\treturn Inner\nend\n");
+}
+
+/// `public`, `private`, and `local class` stay ordinary names where no declaration follows.
+#[test]
+fn class_modifiers_stay_contextual() {
+    round_trip("class Flags\n\tpublic: boolean\n\tprivate\nend\n");
+    round_trip("local public, private = 1, 2\n");
 }
 
 #[test]
@@ -414,6 +437,15 @@ fn if_const_stays_contextual() {
     round_trip("if const then\nend\n");
     round_trip("if const == 3 then\nend\n");
     round_trip("local y = if const then const else false\n");
+}
+
+#[test]
+fn while_local_forms_parse() {
+    round_trip("while local line = reader:nextLine() do\n\tprint(line)\nend\n");
+    round_trip("while const item: Item? = queue:pop() do\nend\n");
+    round_trip("while const do\nend\n");
+    rejects("while local a, b = f() do\nend\n");
+    rejects("while local x do\nend\n");
 }
 
 #[test]

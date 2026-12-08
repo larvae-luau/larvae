@@ -690,6 +690,37 @@ impl<'a> Emitter<'a> {
             TypeExpansion::Never => Some(Doc::group(Doc::if_break(flat(), broken()))),
 
             /*
+            Each later member sits in a group of its own with the line before
+            it, so the line breaks only where the next member does not fit.
+            ponytail: a member is flat, so a table type wider than the line
+            runs past it; give members `Fit::Free` if that case shows up.
+            */
+            TypeExpansion::Fill => {
+                let mut parts = vec![prefix.clone()];
+                let mut rest = Vec::new();
+
+                for (i, &(op, start, end)) in members.iter().enumerate() {
+                    let member = self.type_region(start, end, Fit::Flat);
+
+                    match i {
+                        0 if matches!(prefix, Doc::Nil) => parts.push(member),
+
+                        0 => parts.extend([Doc::text(" "), member]),
+
+                        _ => rest.push(Doc::group(Doc::concat([
+                            Doc::Line,
+                            Doc::text(format!("{op} ")),
+                            member,
+                        ]))),
+                    }
+                }
+
+                parts.push(Doc::indent(Doc::concat(rest)));
+
+                Some(Doc::concat(parts))
+            }
+
+            /*
             The replay while it fits `column_width`, and one member per line
             past it. A table type inside that already opened keeps the
             replay, because the chain then has no one line to give up.

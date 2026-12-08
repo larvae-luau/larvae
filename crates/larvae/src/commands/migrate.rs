@@ -1313,7 +1313,7 @@ mod tests {
         )
         .unwrap();
 
-        run(root, true).unwrap();
+        let _ = run(root, true).unwrap();
 
         let larvae = std::fs::read_to_string(root.join("larvae.toml")).unwrap();
 

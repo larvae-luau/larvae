@@ -267,7 +267,7 @@ impl<'a> Collected<'a> {
             // A field holds no expression; the bodies of the methods do.
             Stmt::Class(n) => {
                 for member in &n.members {
-                    if let crate::syntax::ast::ClassMember::Method(f) = member {
+                    if let crate::syntax::ast::ClassMember::Method { function: f, .. } = member {
                         self.block(&f.body.block);
                     }
                 }

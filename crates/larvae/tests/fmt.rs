@@ -1885,6 +1885,24 @@ fn an_if_local_keeps_its_binding() {
     );
 }
 
+#[test]
+fn a_while_local_keeps_its_binding() {
+    assert_eq!(
+        fmt("while   const line:string? =next() do print(line) end"),
+        "while const line: string? = next() do\n\tprint(line)\nend\n"
+    );
+}
+
+#[test]
+fn a_class_keeps_local_and_access() {
+    assert_eq!(
+        fmt(
+            "local  open class Base\nprivate _x:number\npublic   function getX(self) return self._x end\nend"
+        ),
+        "local open class Base\n\tprivate _x: number\n\tpublic function getX(self)\n\t\treturn self._x\n\tend\nend\n"
+    );
+}
+
 fn if_cfg(expand: IfExpansion) -> FmtConfig {
     FmtConfig {
         if_expression: IfExpression {
@@ -2794,6 +2812,23 @@ fn always_opens_every_member_under_its_operator() {
         ),
         "type U =\n\t| Alpha\n\t| Beta\n\t| Gamma\n"
     );
+}
+
+/// `fill` packs members onto each line, and keeps a chain that fits.
+#[test]
+fn fill_packs_members_up_to_the_column() {
+    let cfg = || FmtConfig {
+        column_width: 40,
+        ..operators(TypeExpansion::Fill)
+    };
+    let out = fmt_with(LONG_UNION, cfg());
+
+    assert_eq!(
+        out,
+        "type Long = AlphaAlphaAlpha\n\t| BetaBetaBetaBeta | GammaGammaGamma\n\t| DeltaDeltaDelta\n"
+    );
+    assert_eq!(fmt_with(&out, cfg()), out);
+    assert_eq!(fmt_with("type U = A | B\n", cfg()), "type U = A | B\n");
 }
 
 /// The same option covers an intersection. One shape takes one setting.

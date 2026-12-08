@@ -855,6 +855,13 @@ pub enum TypeExpansion {
     `type_operators`, then `table_types.width`.
     */
     Never,
+    /*
+    As many members on a line as `column_width` allows. The first line keeps
+    the prefix, and each line after it is indented and starts with the
+    operator. A long union of string literals takes a few lines instead of
+    one line per member.
+    */
+    Fill,
 }
 
 /*

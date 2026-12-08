@@ -61,11 +61,13 @@ impl<'a> Parser<'a> {
 
             "while" => {
                 self.bump();
+                let local = self.if_local()?;
                 let cond = self.expr()?;
                 self.expect("do")?;
                 let block = self.block()?;
                 self.expect("end")?;
                 Ok(Stmt::While(While {
+                    local,
                     cond,
                     block,
                     span: TokSpan::new(start, self.pos),
@@ -172,7 +174,7 @@ impl<'a> Parser<'a> {
                 self.bump();
 
                 if self.at("class") || self.at("open") {
-                    return self.class_stmt(start, true);
+                    return self.class_stmt(start, true, false);
                 }
 
                 if self.at("function") {
@@ -183,10 +185,10 @@ impl<'a> Parser<'a> {
             }
 
             // `class` and `open` are contextual too: a declaration only before a name.
-            "class" if self.name_at(1) => self.class_stmt(start, false),
+            "class" if self.name_at(1) => self.class_stmt(start, false, false),
 
             "open" if self.text_at(1) == "class" && self.name_at(2) => {
-                self.class_stmt(start, false)
+                self.class_stmt(start, false, false)
             }
 
             "type" if self.type_is_alias() => self.type_alias(start),
@@ -475,8 +477,8 @@ impl<'a> Parser<'a> {
     }
 
     /*
-    The `local x =` or `const x =` after an `if` or `elseif`, in both the
-    statement and the expression form.
+    The `local x =` or `const x =` after an `if`, an `elseif`, or a `while`,
+    in both the statement and the expression form of `if`.
 
     `const` is the keyword only before a name, the rule upstream Luau uses.
     So `if const then` still reads a variable named const. The RFC allows
@@ -493,7 +495,7 @@ impl<'a> Parser<'a> {
         let binding = self.binding()?;
 
         if self.at(",") {
-            return Err(self.err("`if local` takes one binding, found `,`"));
+            return Err(self.err("a conditional binding takes one name, found `,`"));
         }
 
         self.expect("=")?;
@@ -556,6 +558,17 @@ impl<'a> Parser<'a> {
         let is_const = self.at("const");
         // `start` can sit on `export`; the keyword is the token here.
         let keyword_at = self.bump();
+
+        // `local class Name` and `local open class Name`; `local class = 1`
+        // still declares a variable named class.
+        if !is_const
+            && ((self.at("class") && self.name_at(1))
+                || (self.at("open") && self.text_at(1) == "class" && self.name_at(2)))
+        {
+            let exported = self.toks[start].text(self.src) == "export";
+
+            return self.class_stmt(start, exported, true);
+        }
 
         if self.at("function") {
             return self.local_function(start, Vec::new(), is_const);
@@ -707,15 +720,21 @@ impl<'a> Parser<'a> {
     }
 
     /*
-    `[export] class Name ... end`, per the classes RFC.
+    `[export] [local] [open] class Name [extends Base] ... end`, per the
+    classes RFC and the mega-RFC that extends it (luau-lang/rfcs PR 242).
 
-    The body holds two member forms. A field is `[public] name [: type]`,
-    and a method is an ordinary function with exactly one name. A method
-    whose name starts with `__` must be one of the metamethods the RFC
-    lists, and everything else with that prefix is a syntax error there.
-    Inheritance is deferred in the RFC, so no clause follows the name.
+    The body holds two member forms. A field is `[public | private] name
+    [: type]`, and a method is `[public | private]` before an ordinary
+    function with exactly one name. A method whose name starts with `__`
+    must be one of the metamethods the RFC lists. A private name must
+    start with one `_`, and not with `__`.
     */
-    pub(super) fn class_stmt(&mut self, start: usize, exported: bool) -> Result<Stmt, ParseError> {
+    pub(super) fn class_stmt(
+        &mut self,
+        start: usize,
+        exported: bool,
+        local: bool,
+    ) -> Result<Stmt, ParseError> {
         let open = self.eat("open");
         self.expect("class")?;
         let name = self.expect_name()?;
@@ -742,8 +761,35 @@ impl<'a> Parser<'a> {
                 continue;
             }
 
-            if self.at("function") || self.at("@") {
-                let m_start = self.pos;
+            let m_start = self.pos;
+
+            // `public` and `private` modify a member only before a name or
+            // `function`, so a field named public still parses.
+            let private = self.at("private");
+            let access = match self.text() {
+                "public" | "private" if self.name_at(1) || self.text_at(1) == "function" => {
+                    let i = self.bump();
+
+                    Some(TokSpan::new(i, i + 1))
+                }
+
+                _ => None,
+            };
+            let private = private && access.is_some();
+            let f_start = self.pos;
+            let name_at = usize::from(self.at("function"));
+
+            if private {
+                let name = self.text_at(name_at);
+
+                if !name.starts_with('_') || name.starts_with("__") {
+                    return Err(self.err(&format!(
+                        "a private name starts with one `_`, found `{name}`"
+                    )));
+                }
+            }
+
+            if self.at("function") || (access.is_none() && self.at("@")) {
                 let attributes = match self.at("@") {
                     true => self.attributes()?,
 
@@ -765,17 +811,15 @@ impl<'a> Parser<'a> {
                     return Err(self.err("a class method takes one name, without `.` or `:`"));
                 }
 
-                let Stmt::Function(f) = self.function_stmt(m_start, attributes)? else {
+                let Stmt::Function(function) = self.function_stmt(f_start, attributes)? else {
                     unreachable!("function_stmt parses a function");
                 };
 
-                members.push(ClassMember::Method(f));
+                members.push(ClassMember::Method { access, function });
 
                 continue;
             }
 
-            let m_start = self.pos;
-            let public = self.eat("public");
             let field = self.expect_name()?;
             let ty = match self.eat(":") {
                 true => Some(self.type_()?),
@@ -784,7 +828,7 @@ impl<'a> Parser<'a> {
             };
 
             members.push(ClassMember::Field {
-                public,
+                access,
                 name: field,
                 ty,
                 span: TokSpan::new(m_start, self.pos),
@@ -793,6 +837,7 @@ impl<'a> Parser<'a> {
 
         Ok(Stmt::Class(Class {
             exported,
+            local,
             open,
             name,
             extends,

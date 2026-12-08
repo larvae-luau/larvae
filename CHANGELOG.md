@@ -4,6 +4,23 @@ Notable changes land here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [semver](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+- `while local x = f() do` and `while const x = f() do` parse, per the
+  conditional bindings RFC that luau-lang/rfcs merged on 2026-12-04. Each
+  pass binds a fresh `x`, visible in the loop body only. The lints, the
+  rules, and the formatter read it
+- The class forms of the classes mega-RFC (luau-lang/rfcs PR 242, not
+  merged): `local class Name`, `local open class Name`, a `private _name`
+  field or method, and `public function`. A private name must start with
+  one `_`. `public` and `private` stay ordinary names where no member
+  follows them
+- `[fmt.type_operators] expand = "fill"` puts as many members of a union or
+  an intersection on a line as `column_width` allows. Each line after the
+  first is indented and starts with the operator
+
 ## 0.11.0
 
 `larvae migrate` moves a project's StyLua, selene, and darklua settings into

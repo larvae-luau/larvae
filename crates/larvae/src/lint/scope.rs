@@ -361,7 +361,10 @@ impl<'a> Binder<'a> {
 
             Stmt::While(n) => {
                 self.expr(&n.cond);
-                self.scoped_block(&n.block);
+                self.push_scope();
+                self.if_local(&n.local);
+                self.block(&n.block);
+                self.pop_scope();
             }
 
             /*
@@ -470,7 +473,7 @@ impl<'a> Binder<'a> {
                             }
                         }
 
-                        crate::syntax::ast::ClassMember::Method(f) => {
+                        crate::syntax::ast::ClassMember::Method { function: f, .. } => {
                             self.function_body(&f.body, false);
                         }
                     }
