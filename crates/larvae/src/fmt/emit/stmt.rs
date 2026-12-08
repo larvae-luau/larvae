@@ -32,7 +32,7 @@ impl<'a> Emitter<'a> {
 
             Stmt::While(n) => Doc::group(Doc::concat([
                 Doc::text("while "),
-                self.expr(&n.cond),
+                self.if_cond(&n.local, &n.cond),
                 Doc::text(" do"),
                 self.nested(&n.block),
                 Doc::text("end"),
@@ -318,6 +318,10 @@ impl<'a> Emitter<'a> {
             parts.push(Doc::text("export "));
         }
 
+        if n.local {
+            parts.push(Doc::text("local "));
+        }
+
         if n.open {
             parts.push(Doc::text("open "));
         }
@@ -337,10 +341,11 @@ impl<'a> Emitter<'a> {
 
             match member {
                 ClassMember::Field {
-                    public, name, ty, ..
+                    access, name, ty, ..
                 } => {
-                    if *public {
-                        body.push(Doc::text("public "));
+                    if let Some(access) = access {
+                        body.push(Doc::text(self.one(*access)));
+                        body.push(Doc::text(" "));
                     }
 
                     body.push(Doc::text(self.one(*name)));
@@ -351,7 +356,14 @@ impl<'a> Emitter<'a> {
                     }
                 }
 
-                ClassMember::Method(f) => body.push(self.function(f)),
+                ClassMember::Method { access, function } => {
+                    if let Some(access) = access {
+                        body.push(Doc::text(self.one(*access)));
+                        body.push(Doc::text(" "));
+                    }
+
+                    body.push(self.function(function));
+                }
             }
         }
 

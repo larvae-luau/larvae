@@ -1885,6 +1885,24 @@ fn an_if_local_keeps_its_binding() {
     );
 }
 
+#[test]
+fn a_while_local_keeps_its_binding() {
+    assert_eq!(
+        fmt("while   const line:string? =next() do print(line) end"),
+        "while const line: string? = next() do\n\tprint(line)\nend\n"
+    );
+}
+
+#[test]
+fn a_class_keeps_local_and_access() {
+    assert_eq!(
+        fmt(
+            "local  open class Base\nprivate _x:number\npublic   function getX(self) return self._x end\nend"
+        ),
+        "local open class Base\n\tprivate _x: number\n\tpublic function getX(self)\n\t\treturn self._x\n\tend\nend\n"
+    );
+}
+
 fn if_cfg(expand: IfExpansion) -> FmtConfig {
     FmtConfig {
         if_expression: IfExpression {

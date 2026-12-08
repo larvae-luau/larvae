@@ -438,7 +438,7 @@ impl<'src> Binder<'_, 'src> {
                     match member {
                         ClassMember::Field { ty, .. } => self.maybe_type(ty),
 
-                        ClassMember::Method(f) => self.body(&f.body),
+                        ClassMember::Method { function: f, .. } => self.body(&f.body),
                     }
                 }
             }
@@ -459,7 +459,14 @@ impl<'src> Binder<'_, 'src> {
 
             Stmt::While(n) => {
                 self.expr(&n.cond);
-                self.block(&n.block);
+                self.open();
+                self.if_local(&n.local);
+
+                for s in &n.block.stmts {
+                    self.stmt(s);
+                }
+
+                self.close();
             }
 
             // A repeat statement sees the locals of the loop body in its until condition.

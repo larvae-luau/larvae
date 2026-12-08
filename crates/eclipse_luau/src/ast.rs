@@ -134,6 +134,8 @@ pub struct DoBlock {
 
 #[derive(Debug)]
 pub struct While {
+    /// `while local x = f() do`: a fresh binding each pass, in the body only.
+    pub local: Option<IfLocal>,
     pub cond: Expr,
     pub block: Block,
     pub span: TokSpan,
@@ -155,10 +157,11 @@ pub struct If {
 }
 
 /*
-The `local x: T =` of `if local x = f() then`, or its `const` form.
+The `local x: T =` of `if local x = f() then` or `while local x = f() do`,
+or its `const` form, per the conditional bindings RFC.
 
 The condition is the value of the binding. The binding is visible in the
-body of its own branch only, and not in a later `elseif` or `else`.
+body of its own branch or loop only, and not in a later `elseif` or `else`.
 */
 #[derive(Debug)]
 pub struct IfLocal {
@@ -235,15 +238,18 @@ pub struct Return {
 }
 
 /*
-A class declaration, `[export] class Name ... end`.
+A class declaration, `[export] [local] [open] class Name [extends Base] ... end`.
 
-The RFC keeps the body to two member forms: a field, `[public] name [: T]`,
-and a method, an ordinary function with one name. Inheritance is deferred
-there, so no `extends` exists here either.
+The body holds two member forms: a field, `[public | private] name [: T]`,
+and a method, an ordinary function with one name. `local`, `open`,
+`extends`, and `private` come from the classes mega-RFC (luau-lang/rfcs
+PR 242), which is not merged yet.
 */
 #[derive(Debug)]
 pub struct Class {
     pub exported: bool,
+    /// `local class`: a local binding, as `local function` makes one.
+    pub local: bool,
     /// `open class`; the inheritance RFC lets an open class be extended.
     pub open: bool,
     pub name: TokSpan,
@@ -256,12 +262,17 @@ pub struct Class {
 #[derive(Debug)]
 pub enum ClassMember {
     Field {
-        public: bool,
+        /// The `public` or `private` keyword, when the field has one.
+        access: Option<TokSpan>,
         name: TokSpan,
         ty: Option<TokSpan>,
         span: TokSpan,
     },
-    Method(Function),
+    Method {
+        /// The `public` or `private` keyword, when the method has one.
+        access: Option<TokSpan>,
+        function: Function,
+    },
 }
 
 /*

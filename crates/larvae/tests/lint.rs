@@ -2807,6 +2807,16 @@ fn an_if_local_binds_for_its_own_branch() {
     ));
 }
 
+/// `while local x` binds `x` in the loop body only.
+#[test]
+fn a_while_local_binds_for_its_body() {
+    let src = "while local x = tonumber(\"1\") do\n\tprint(x)\nend\n";
+    assert!(!fires("undefined_variable", src));
+
+    let src = "while local x = tonumber(\"1\") do\nend\nprint(x)\n";
+    assert!(fires("undefined_variable", src));
+}
+
 /// The inner test can read the binding, so no `and` can join the two.
 #[test]
 fn an_if_local_is_not_collapsible() {

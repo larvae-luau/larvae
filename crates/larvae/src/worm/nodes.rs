@@ -323,7 +323,7 @@ impl NodeTable {
             // the method bodies, so a worm can walk into a class
             Stmt::Class(n) => {
                 for member in &n.members {
-                    if let crate::syntax::ast::ClassMember::Method(f) = member {
+                    if let crate::syntax::ast::ClassMember::Method { function: f, .. } = member {
                         self.push_block(&f.body.block, Some(id), bytes);
                     }
                 }
