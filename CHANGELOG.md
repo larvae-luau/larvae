@@ -17,6 +17,9 @@ Notable changes land here. Format follows
   field or method, and `public function`. A private name must start with
   one `_`. `public` and `private` stay ordinary names where no member
   follows them
+- `[fmt.type_operators] expand = "fill"` puts as many members of a union or
+  an intersection on a line as `column_width` allows. Each line after the
+  first is indented and starts with the operator
 
 ## 0.11.0
 

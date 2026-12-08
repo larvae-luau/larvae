@@ -2814,6 +2814,23 @@ fn always_opens_every_member_under_its_operator() {
     );
 }
 
+/// `fill` packs members onto each line, and keeps a chain that fits.
+#[test]
+fn fill_packs_members_up_to_the_column() {
+    let cfg = || FmtConfig {
+        column_width: 40,
+        ..operators(TypeExpansion::Fill)
+    };
+    let out = fmt_with(LONG_UNION, cfg());
+
+    assert_eq!(
+        out,
+        "type Long = AlphaAlphaAlpha\n\t| BetaBetaBetaBeta | GammaGammaGamma\n\t| DeltaDeltaDelta\n"
+    );
+    assert_eq!(fmt_with(&out, cfg()), out);
+    assert_eq!(fmt_with("type U = A | B\n", cfg()), "type U = A | B\n");
+}
+
 /// The same option covers an intersection. One shape takes one setting.
 #[test]
 fn always_opens_an_intersection_too() {
